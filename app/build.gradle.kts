@@ -25,7 +25,7 @@ android {
 
     defaultConfig {
         applicationId = "com.tx24.spicyplayer.next"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = 31
         versionName = "0.20.0"

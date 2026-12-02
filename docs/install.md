@@ -2,7 +2,7 @@
 
 Spicy Lyrics Mobile isn't on the Play Store. You install it from an APK file, and after that the app offers new versions itself. This guide walks you through it.
 
-You need a phone or tablet on **Android 6.0 or newer**.
+You need a phone or tablet on **Android 7.0 or newer**.
 
 If you'd rather build the app yourself, see [Build from source](../README.md#build-from-source) in the README.
 
@@ -28,7 +28,7 @@ There are two ways. Both install the same signed app, so you can switch between 
 Android only installs APKs from apps you've allowed to do so.
 
 - **Android 8 and newer:** this is set per app. Android usually asks the first time and takes you to the switch. You can also find it in Settings → Apps → Special app access → Install unknown apps. Pick the browser or file manager you opened the APK with and turn on **Allow from this source**. The exact menu names vary by phone maker.
-- **Android 6 and 7:** turn on **Unknown sources** in Settings → Security.
+- **Android 7:** turn on **Unknown sources** in Settings → Security.
 
 You can turn the permission off again after installing. The app's own updates ask Android separately; see [Updating](#updating).
 
