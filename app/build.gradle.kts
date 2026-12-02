@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "com.tx24.spicyplayer"
-    compileSdk = 37
+    compileSdk {
+        // The glass libraries and the Compose they bring need 37.2.
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     /** A value from the git-ignored root `.env`, else the environment (CI). */
     fun localEnv(name: String): String {
