@@ -13,7 +13,9 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- Gemini Nano (on-device translation) needs Android 8; it is only reached there (OnDeviceModel). -->
-    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt,com.google.mlkit.genai.common" />
+    <!-- The org.jetbrains.* ones come with the glass library: its Compose wrappers ask for Android 7,
+         while the AndroidX Compose they stand for runs on 6. -->
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.genai.prompt,com.google.mlkit.genai.common,org.jetbrains.androidx.compose.animation,org.jetbrains.androidx.compose.animation.core,org.jetbrains.androidx.compose.foundation,org.jetbrains.androidx.compose.foundation.layout,org.jetbrains.androidx.compose.runtime,org.jetbrains.androidx.compose.runtime.saveable,org.jetbrains.androidx.compose.ui,org.jetbrains.androidx.compose.ui.geometry,org.jetbrains.androidx.compose.ui.graphics,org.jetbrains.androidx.compose.ui.text,org.jetbrains.androidx.compose.ui.unit,org.jetbrains.androidx.compose.ui.util" />
 
     <!-- Makes media players visible (Android 11+) so their custom-action icons can be loaded. -->
     <queries>
