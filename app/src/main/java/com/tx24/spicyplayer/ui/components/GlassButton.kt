@@ -1,5 +1,11 @@
 package com.tx24.spicyplayer.ui.components
 
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.shapes.Capsule
+import com.tx24.spicyplayer.ui.components.liquid.InteractiveHighlight
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.animateColorAsState
@@ -42,8 +48,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tx24.spicyplayer.ui.theme.SpicyGlass
 import com.tx24.spicyplayer.ui.theme.SpicyMotion
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.launch
 
 /**
@@ -87,8 +91,8 @@ fun Modifier.glassCast(strength: Float = 1f): Modifier = drawWithCache {
 }
 
 /**
- * A round glass button: [size] across, blurring the [LocalBackdrop] behind it, scaling to 0.94
- * while held with a springy easing, and brightening its fill.
+ * A round glass button: [size] across, blurring the [LocalBackdrop] behind it, swelling while
+ * held with a springy easing, and brightening its fill.
  */
 @Composable
 fun GlassButton(
@@ -109,6 +113,7 @@ fun GlassButton(
     val scope = rememberCoroutineScope()
     var pressed by remember { mutableStateOf(false) }
     val backdrop = LocalBackdrop.current
+    val highlight = remember(scope) { InteractiveHighlight(scope) }
     // The screen recomposes on every touch; keying the gesture on a fresh lambda would cancel
     // the press before it lifts.
     val currentOnClick by rememberUpdatedState(onClick)
@@ -122,23 +127,36 @@ fun GlassButton(
     Box(
         modifier = modifier
             .size(size)
-            .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-            }
             .glassCast(LocalGlassCast.current)
             .then(
-                backdrop?.let {
+                if (backdrop != null) {
+                    Modifier.drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { Capsule() },
+                        effects = {
+                            vibrancy()
+                            blur(4.dp.toPx())
+                            lens(12.dp.toPx(), 24.dp.toPx())
+                        },
+                        shadow = null,
+                        // The scale goes through the glass, so what's behind it stays put.
+                        layerBlock = {
+                            scaleX = scale.value
+                            scaleY = scale.value
+                        },
+                        onDrawSurface = { drawRect(fill) },
+                    )
+                } else {
                     Modifier
-                        .clip(CircleShape)
-                        .hazeEffect(it, SpicyGlass.material) {
-                            // A third-size copy, like every glass surface: after a 12px blur it
-                            // looks the same, and each button re-renders what's behind it every frame.
-                            inputScale = HazeInputScale.Auto
+                        .graphicsLayer {
+                            scaleX = scale.value
+                            scaleY = scale.value
                         }
-                } ?: Modifier,
+                        .glassCircle { fill }
+                },
             )
-            .glassCircle { fill }
+            .clip(CircleShape)
+            .then(highlight.modifier)
             .keyClickable(CircleShape) { (currentOnKeyClick ?: currentOnClick)() }
             .semantics {
                 role = Role.Button
@@ -161,7 +179,9 @@ fun GlassButton(
                         currentOnClick()
                     }
                 }
-            },
+            }
+            // Inside the click handling, so it sees the touch before it is consumed.
+            .then(highlight.gestureModifier),
         contentAlignment = Alignment.Center,
     ) { CompositionLocalProvider(LocalGlyphPressed provides pressed) { content() } }
 }
@@ -172,5 +192,5 @@ val LocalGlassCast = compositionLocalOf { 1f }
 /** Whether the button a glyph sits on is held down, for glyphs with a motion of their own. */
 val LocalGlyphPressed = compositionLocalOf { false }
 
-/** `.ViewControl:active { scale: 0.94 }`. */
-private const val PRESSED_SCALE = 0.94f
+/** Held glass swells toward the finger. */
+private const val PRESSED_SCALE = 1.1f

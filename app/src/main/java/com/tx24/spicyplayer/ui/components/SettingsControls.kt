@@ -1,5 +1,23 @@
 package com.tx24.spicyplayer.ui.components
 
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.util.lerp as lerpFloat
+import com.kyant.backdrop.backdrops.emptyBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import com.kyant.backdrop.shadow.Shadow
+import com.kyant.shapes.Capsule
+import com.tx24.spicyplayer.ui.components.liquid.DampedDragAnimation
+import com.tx24.spicyplayer.ui.components.liquid.InteractiveHighlight
 import androidx.compose.ui.composed
 import androidx.compose.runtime.ReadOnlyComposable
 import android.os.SystemClock
@@ -357,16 +375,34 @@ fun RowLabel(label: String, description: String?, modifier: Modifier = Modifier,
 val DescriptionStyle @Composable @ReadOnlyComposable get() = SpicyType.Caption.copy(color = SpicyColors.TextSecondary.copy(alpha = 0.6f * 0.85f), lineHeight = 1.4.em)
 
 /**
- * A toggle whose state shows through brightness alone. Off is a dark groove with a cream knob,
- * on a lit track with a white knob. Pass [onCheckedChange] only when nothing around it toggles.
+ * A toggle whose state shows through brightness alone: a dark groove off, a lit one on. Its knob
+ * turns to clear glass while it travels, bending the track under it. Pass [onCheckedChange] only
+ * when nothing around it toggles.
  */
 @Composable
 fun SpicyToggle(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange: ((Boolean) -> Unit)? = null) {
-    val progress by animateFloatAsState(
-        if (checked) 1f else 0f,
-        tween(SpicyMotion.MODAL_MS, easing = SpicyMotion.Modal),
-        label = "toggle",
-    )
+    val animate = LocalUiAnimations.current
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val scope = rememberCoroutineScope()
+    val knob = remember(scope) {
+        DampedDragAnimation(
+            animationScope = scope,
+            initialValue = if (checked) 1f else 0f,
+            valueRange = 0f..1f,
+            visibilityThreshold = 0.001f,
+            initialScale = 1f,
+            pressedScale = 1.5f,
+            onDragStarted = {},
+            onDragStopped = {},
+            onDrag = { _, _ -> },
+        )
+    }
+    LaunchedEffect(checked) {
+        val target = if (checked) 1f else 0f
+        if (knob.targetValue != target) {
+            if (animate) knob.animateToValue(target) else knob.snapToValue(target)
+        }
+    }
     val haptics = LocalHapticFeedback.current
     val click = if (onCheckedChange != null) {
         Modifier.focusRing(CircleShape).toggleable(checked, remember { MutableInteractionSource() }, indication = null, role = Role.Switch) {
@@ -376,31 +412,58 @@ fun SpicyToggle(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange
     } else {
         Modifier
     }
-    Canvas(modifier.then(click).size(42.dp, 24.dp)) {
-        val r = size.height / 2f
-        val px = 1.dp.toPx()
-        drawRoundRect(lerp(ToggleTrackOff, ToggleTrackOn, progress), cornerRadius = CornerRadius(r))
-        drawRoundRect(
-            lerp(Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.24f), progress),
-            topLeft = Offset(px / 2f, px / 2f),
-            size = Size(size.width - px, size.height - px),
-            cornerRadius = CornerRadius(r - px / 2f),
-            style = Stroke(px),
+    val track = rememberLayerBackdrop()
+    Box(modifier.then(click), contentAlignment = Alignment.CenterStart) {
+        Box(
+            Modifier
+                .layerBackdrop(track)
+                .clip(Capsule())
+                .drawBehind { drawRect(lerp(ToggleTrackOff, ToggleTrackOn, knob.value)) }
+                .size(TOGGLE_WIDTH, TOGGLE_HEIGHT),
         )
-        val knobR = 10.dp.toPx()
-        val knob = Offset(2.dp.toPx() + knobR + progress * 18.dp.toPx(), r)
-        // A soft shadow all round, a touch lower: a hard ring set off below read as a second circle.
-        val shadowAt = knob.copy(y = knob.y + 0.75f * px)
-        val shadowR = knobR + 2.5f * px
-        val shadow = Color.Black.copy(alpha = 0.24f)
-        drawCircle(
-            Brush.radialGradient(0f to shadow, (knobR - px) / shadowR to shadow, 1f to Color.Transparent, center = shadowAt, radius = shadowR),
-            shadowR,
-            shadowAt,
+        Box(
+            Modifier
+                .graphicsLayer {
+                    val inset = TOGGLE_INSET.toPx()
+                    val travel = (TOGGLE_WIDTH - TOGGLE_KNOB_WIDTH).toPx() - 2f * inset
+                    val x = inset + travel * knob.value
+                    translationX = if (isLtr) x else -x
+                }
+                .drawBackdrop(
+                    backdrop = rememberBackdrop(track) { drawTrack ->
+                        val progress = knob.pressProgress
+                        scale(lerpFloat(2f / 3f, 0.75f, progress), lerpFloat(0f, 0.75f, progress)) { drawTrack() }
+                    },
+                    shape = { Capsule() },
+                    effects = {
+                        val progress = knob.pressProgress
+                        lens(5.dp.toPx() * progress, 10.dp.toPx() * progress, chromaticAberration = true)
+                    },
+                    highlight = { Highlight.Ambient.copy(alpha = knob.pressProgress) },
+                    shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.2f)) },
+                    innerShadow = { InnerShadow(radius = 4.dp * knob.pressProgress, alpha = knob.pressProgress) },
+                    layerBlock = {
+                        scaleX = knob.scaleX
+                        scaleY = knob.scaleY
+                        val velocity = knob.velocity / 50f
+                        scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
+                        scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
+                    },
+                    onDrawSurface = {
+                        val color = lerp(ToggleKnobOff, Color.White, knob.value)
+                        drawRect(color.copy(alpha = color.alpha * (1f - knob.pressProgress)))
+                    },
+                )
+                .size(TOGGLE_KNOB_WIDTH, TOGGLE_KNOB_HEIGHT),
         )
-        drawCircle(lerp(ToggleKnobOff, Color.White, progress), knobR, knob)
     }
 }
+
+private val TOGGLE_WIDTH = 52.dp
+private val TOGGLE_HEIGHT = 26.dp
+private val TOGGLE_KNOB_WIDTH = 32.dp
+private val TOGGLE_KNOB_HEIGHT = 22.dp
+private val TOGGLE_INSET = 2.dp
 
 /** A switch's feedback: [HapticFeedbackType.ToggleOn] or [HapticFeedbackType.ToggleOff]. */
 fun HapticFeedback.toggled(on: Boolean) =
@@ -704,7 +767,7 @@ internal class SelectMenuPosition(
 internal val MENU_FILL = Color(30, 30, 34).copy(alpha = 0.98f)
 private const val REOPEN_GUARD_MS = 300L
 
-/** A flat tinted pill that shrinks to 0.97 while held. */
+/** A tinted glass pill that swells and lights up under the finger. */
 @Composable
 fun SpicyButton(
     text: String,
@@ -775,22 +838,30 @@ private fun PressSurface(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(120), label = "buttonScale")
+    val scale by animateFloatAsState(if (pressed) 1.04f else 1f, tween(120), label = "buttonScale")
     val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(SpicyRadii.Sm)
+    val shape = CircleShape
+    val scope = rememberCoroutineScope()
+    val highlight = remember(scope) { InteractiveHighlight(scope) }
+    val tint = when {
+        brand != null -> brand.copy(alpha = if (pressed) 0.24f else 0.14f)
+        pressed -> SpicyColors.TintBgPressed
+        else -> SpicyColors.TintBg
+    }
     Row(
         modifier
             .heightIn(min = 36.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .clip(shape)
-            .background(
-                when {
-                    brand != null -> brand.copy(alpha = if (pressed) 0.24f else 0.14f)
-                    pressed -> SpicyColors.TintBgPressed
-                    else -> SpicyColors.TintBg
-                },
+            // Only a rim of light and a tint: it sits on a glass plate, with nothing of its own to bend.
+            .drawBackdrop(
+                backdrop = emptyBackdrop(),
+                shape = { Capsule() },
+                effects = {},
+                shadow = null,
+                onDrawSurface = { drawRect(tint) },
             )
+            .then(if (enabled) highlight.modifier.then(highlight.gestureModifier) else Modifier)
             .border(
                 1.dp,
                 when {
@@ -965,9 +1036,26 @@ fun SpicyBipolarSlider(
     var held by remember { mutableStateOf(false) }
     val peek by rememberUpdatedState(LocalSettingsPeek.current)
     val rowBounds by rememberUpdatedState(LocalRowBounds.current)
-    val thumbScale by animateFloatAsState(if (held) 0.92f else 1f, tween(120), label = "thumb")
+    val scope = rememberCoroutineScope()
+    // Only its press motion is used: the thumb's place follows the value.
+    val press = remember(scope) {
+        DampedDragAnimation(
+            animationScope = scope,
+            initialValue = 0f,
+            valueRange = 0f..1f,
+            visibilityThreshold = 0.001f,
+            initialScale = 1f,
+            pressedScale = 1.5f,
+            onDragStarted = {},
+            onDragStopped = {},
+            onDrag = { _, _ -> },
+        )
+    }
+    LaunchedEffect(held) { if (held) press.press() else press.release() }
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val track = rememberLayerBackdrop()
     val span = (range.last - range.first).coerceAtLeast(1)
-    val thumbR = 8.dp
+    val thumbR = SLIDER_THUMB_WIDTH / 2
     fun valueAt(x: Float, width: Float, thumbPx: Float): Int {
         val f = ((x - thumbPx) / (width - 2f * thumbPx)).coerceIn(0f, 1f)
         val raw = range.first + f * span
@@ -975,8 +1063,11 @@ fun SpicyBipolarSlider(
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SpicySpacing.S2)) {
         val colors = SpicyColors
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        val trackWidth = constraints.maxWidth.toFloat()
         Canvas(
             Modifier
+                .layerBackdrop(track)
                 .fillMaxWidth()
                 .height(32.dp)
                 // A remote's or keyboard's left and right step it; up and down move on.
@@ -1036,10 +1127,32 @@ fun SpicyBipolarSlider(
                 Size(2.dp.toPx(), tickH),
                 CornerRadius(1.dp.toPx()),
             )
-            val thumb = Offset(posFor(f), cy)
-            val r = thumbPx * thumbScale
-            drawCircle(Color.Black.copy(alpha = 0.3f), r + 2.dp.toPx(), thumb.copy(y = thumb.y + 2.dp.toPx()))
-            drawCircle(Color.White, r, thumb)
+        }
+        Box(
+            Modifier
+                .graphicsLayer {
+                    val x = (trackWidth - size.width) * (clamped - range.first) / span
+                    // The groove is drawn left to right whatever the layout's direction.
+                    translationX = if (isLtr) x else x - (trackWidth - size.width)
+                }
+                .drawBackdrop(
+                    backdrop = track,
+                    shape = { Capsule() },
+                    effects = {
+                        val progress = press.pressProgress
+                        lens(8.dp.toPx() * progress, 12.dp.toPx() * progress, chromaticAberration = true)
+                    },
+                    highlight = { Highlight.Ambient.copy(alpha = press.pressProgress) },
+                    shadow = { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.25f)) },
+                    innerShadow = { InnerShadow(radius = 4.dp * press.pressProgress, alpha = press.pressProgress) },
+                    layerBlock = {
+                        scaleX = press.scaleX
+                        scaleY = press.scaleY
+                    },
+                    onDrawSurface = { drawRect(Color.White.copy(alpha = 1f - press.pressProgress)) },
+                )
+                .size(SLIDER_THUMB_WIDTH, SLIDER_THUMB_HEIGHT),
+        )
         }
         if (showValue) Row(Modifier.fillMaxWidth().heightIn(min = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             val sign = if (range.first < 0 && clamped > 0) "+" else ""
@@ -1064,6 +1177,9 @@ fun SpicyBipolarSlider(
         }
     }
 }
+
+private val SLIDER_THUMB_WIDTH = 28.dp
+private val SLIDER_THUMB_HEIGHT = 18.dp
 
 /** A quiet outlined card: hairline ring, large radius. */
 fun Modifier.outlinedCard(tinted: Boolean = false): Modifier = composed {

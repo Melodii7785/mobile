@@ -6,8 +6,6 @@ import com.tx24.spicyplayer.ui.components.drawBrandRamp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.hazeEffect
 import com.tx24.spicyplayer.ui.components.focusRing
 import com.tx24.spicyplayer.ui.theme.SpicyRadii
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1599,7 +1597,7 @@ private fun SourceCard(
         .clip(RoundedCornerShape(SpicyRadii.Lg))
         .then(
             if (backdrop != null) {
-                Modifier.hazeEffect(backdrop, SettingsBackdrop) { inputScale = HazeInputScale.Fixed(BACKDROP_INPUT_SCALE) }
+                Modifier.settingsGlass(backdrop)
             } else {
                 Modifier.background(Color.Black.copy(alpha = 0.97f))
             },

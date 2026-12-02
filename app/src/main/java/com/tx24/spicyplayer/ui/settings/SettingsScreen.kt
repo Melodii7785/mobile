@@ -1,5 +1,9 @@
 package com.tx24.spicyplayer.ui.settings
 
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.vibrancy
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material.icons.rounded.History
@@ -155,11 +159,6 @@ import com.tx24.spicyplayer.ui.theme.SpicySpacing
 import com.tx24.spicyplayer.ui.theme.SpicyType
 import com.tx24.spicyplayer.update.UpdateStatus
 import com.tx24.spicyplayer.update.UpdateViewModel
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -209,7 +208,7 @@ internal fun SettingsScreen(
     viewModel: ExternalPlaybackViewModel,
     updater: UpdateViewModel,
     settings: AppSettings,
-    backdrop: HazeState?,
+    backdrop: LayerBackdrop?,
     contentPadding: PaddingValues,
     onClosed: () -> Unit,
     onOpenLyricsManager: () -> Unit = {},
@@ -340,12 +339,7 @@ internal fun SettingsScreen(
                 .graphicsLayer { alpha = open.value * (1f - BACKDROP_PEEK * backSwipe.value) * (1f - peekAmount) }
                 .then(
                     if (backdrop != null) {
-                        Modifier.hazeEffect(backdrop, SettingsBackdrop) {
-                            // Blurs a third-size copy: the backdrop is soft anyway, and a full-size
-                            // blur of the whole screen every frame costs the phone about half its
-                            // frame rate.
-                            inputScale = HazeInputScale.Fixed(BACKDROP_INPUT_SCALE)
-                        }
+                        Modifier.settingsGlass(backdrop)
                     } else {
                         // Without blur (Android before 12) the page's text would still read through.
                         Modifier.background(Color.Black.copy(alpha = 0.97f))
@@ -993,18 +987,19 @@ internal fun Int.signed(): String = if (this > 0) "+$this" else toString()
 internal fun Long.signed(): String = if (this > 0) "+$this" else toString()
 
 /** Behind settings, the page dims to 45% black over a strong blur of the lyrics. */
-/** What the settings pages are over: the lyrics, blurred as [SettingsBackdrop]. Null without blur. */
-internal val LocalSettingsBackdrop = staticCompositionLocalOf<HazeState?> { null }
+/** What the settings pages are over: the lyrics, blurred by [settingsGlass]. Null without blur. */
+internal val LocalSettingsBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 
-internal val SettingsBackdrop = HazeStyle(
-    backgroundColor = Color.Black,
-    tints = listOf(HazeTint(Color.Black.copy(alpha = 0.45f))),
-    blurRadius = 32.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(Color.Black.copy(alpha = 0.8f)),
+/** A strong blur of the page under a 45% black dim. */
+internal fun Modifier.settingsGlass(backdrop: LayerBackdrop): Modifier = drawPlainBackdrop(
+    backdrop = backdrop,
+    shape = { RectangleShape },
+    effects = {
+        vibrancy()
+        blur(32.dp.toPx())
+    },
+    onDrawSurface = { drawRect(Color.Black.copy(alpha = 0.45f)) },
 )
-
-internal const val BACKDROP_INPUT_SCALE = 1f / 3f
 
 /** The scale a pop-up opens from and closes to. */
 private const val MODAL_CLOSED_SCALE = 0.96f

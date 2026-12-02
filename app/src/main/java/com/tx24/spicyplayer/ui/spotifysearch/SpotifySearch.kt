@@ -1,5 +1,6 @@
 package com.tx24.spicyplayer.ui.spotifysearch
 
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.tx24.spicyplayer.ui.components.BlockSkeleton
 import com.tx24.spicyplayer.ui.components.TrackListSkeleton
 
@@ -50,7 +51,6 @@ import com.tx24.spicyplayer.ui.theme.SpicyColors
 import com.tx24.spicyplayer.ui.theme.SpicyRadii
 import com.tx24.spicyplayer.ui.theme.SpicySpacing
 import com.tx24.spicyplayer.ui.theme.SpicyType
-import dev.chrisbanes.haze.HazeState
 
 /*
  * Manual Spotify search: opens on the results the automatic match chose from, closest first; a
@@ -63,7 +63,7 @@ fun SpotifySearchModal(
     visible: Boolean,
     state: PlayerUiState,
     viewModel: ExternalPlaybackViewModel,
-    backdrop: HazeState?,
+    backdrop: LayerBackdrop?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

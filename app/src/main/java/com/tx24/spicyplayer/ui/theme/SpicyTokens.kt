@@ -12,8 +12,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.tx24.spicyplayer.lyrics.spicy.canvas.LyricsLayoutCalculator
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
 
 /*
  * The design tokens: Apple HIG for the base, iOS glass for
@@ -125,8 +123,8 @@ val SpicyColors: SpicyPalette
     @Composable @ReadOnlyComposable get() = LocalSpicyPalette.current
 
 /**
- * `--material-regular-*` plus the `.ViewControl` edge and cast shadow. The blur comes from Haze
- * (see `LocalBackdrop`); the rest is drawn.
+ * `--material-regular-*` plus the `.ViewControl` edge and cast shadow. The blur and refraction come from
+ * the backdrop (see `LocalBackdrop`); the rest is drawn.
  */
 object SpicyGlass {
     val Fill = Color.Black.copy(alpha = 0.10f)
@@ -146,10 +144,6 @@ object SpicyGlass {
     val CastSpread = (-8).dp
 
     /**
-     * `--material-regular-blur: blur(12px)` on what's behind. The fill and edges are drawn on
-     * top by the glass itself; the tint is only for phones that can't blur (before Android 12).
-     */
-    /**
      * The view buttons' shared capsule: `rgba(255,255,255,.08)` over a 24px blur, a `.1` ring, a
      * `.22` top edge. The darker layer under the fill stands in for the web's `brightness(.8)`, so
      * white glyphs stay legible over a bright cover.
@@ -167,23 +161,6 @@ object SpicyGlass {
     /** A toggle that is on: its white disc's opacity, and while it's held. */
     const val KnockoutOpacity = 0.82f
     const val KnockoutPressedOpacity = 0.94f
-
-    val capsuleMaterial = HazeStyle(
-        backgroundColor = Color.Black,
-        tints = emptyList(),
-        blurRadius = 24.dp,
-        noiseFactor = 0f,
-        fallbackTint = HazeTint(Color.Black.copy(alpha = 0.3f)),
-    )
-
-    val material = HazeStyle(
-        // Haze paints this under the blurred copy; the page is black.
-        backgroundColor = Color.Black,
-        tints = emptyList(),
-        blurRadius = 12.dp,
-        noiseFactor = 0f,
-        fallbackTint = HazeTint(Color.Black.copy(alpha = 0.3f)),
-    )
 }
 
 /** `--space-1..6`: a 4dp grid. */
