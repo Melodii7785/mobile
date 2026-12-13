@@ -65,7 +65,6 @@ import com.tx24.spicyplayer.ui.theme.SpicyColors
 import com.tx24.spicyplayer.ui.theme.SpicyRadii
 import com.tx24.spicyplayer.ui.theme.SpicySpacing
 import com.tx24.spicyplayer.ui.theme.SpicyType
-import dev.chrisbanes.haze.HazeState
 
 /**
  * The player's queue, a screen of quick settings: the playing song marked and scrolled to, a tap

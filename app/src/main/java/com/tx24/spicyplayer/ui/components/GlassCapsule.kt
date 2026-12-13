@@ -1,5 +1,10 @@
 package com.tx24.spicyplayer.ui.components
 
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.shapes.Capsule
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -53,8 +58,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tx24.spicyplayer.ui.theme.SpicyGlass
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.launch
 
 /**
@@ -82,13 +85,25 @@ fun GlassCapsule(modifier: Modifier = Modifier, content: @Composable () -> Unit)
         Box(
             Modifier
                 .then(
-                    backdrop?.let {
-                        Modifier
-                            .clip(CircleShape)
-                            .hazeEffect(it, SpicyGlass.capsuleMaterial) { inputScale = HazeInputScale.Auto }
-                    } ?: Modifier,
-                )
-                .glassPill(),
+                    if (backdrop != null) {
+                        Modifier.drawBackdrop(
+                            backdrop = backdrop,
+                            shape = { Capsule() },
+                            effects = {
+                                vibrancy()
+                                blur(8.dp.toPx())
+                                lens(16.dp.toPx(), 32.dp.toPx())
+                            },
+                            shadow = null,
+                            onDrawSurface = {
+                                drawRect(SpicyGlass.CapsuleDim)
+                                drawRect(SpicyGlass.CapsuleFill)
+                            },
+                        )
+                    } else {
+                        Modifier.glassPill()
+                    },
+                ),
         ) { content() }
     }
 }

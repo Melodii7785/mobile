@@ -5,7 +5,12 @@ plugins {
 
 android {
     namespace = "com.tx24.spicyplayer"
-    compileSdk = 37
+    compileSdk {
+        // The glass libraries and the Compose they bring need 37.2.
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     /** A value from the git-ignored root `.env`, else the environment (CI). */
     fun localEnv(name: String): String {
@@ -20,7 +25,7 @@ android {
 
     defaultConfig {
         applicationId = "com.tx24.spicyplayer.next"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = 31
         versionName = "0.20.0"
@@ -118,8 +123,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    // Backdrop blur for SL's glass controls (real blur on Android 12+, a tint below).
-    implementation("dev.chrisbanes.haze:haze:1.7.3")
+    // Liquid glass: blur on Android 12+, with refraction on Android 13+; solid fills below.
+    implementation("io.github.kyant0:backdrop:2.0.2")
+    implementation("io.github.kyant0:shapes:1.2.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("com.google.code.gson:gson:2.14.0")

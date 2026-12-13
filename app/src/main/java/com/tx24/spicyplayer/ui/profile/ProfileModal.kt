@@ -1,5 +1,6 @@
 package com.tx24.spicyplayer.ui.profile
 
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.tx24.spicyplayer.ui.components.SettingsSkeleton
 
 import android.annotation.SuppressLint
@@ -47,14 +48,13 @@ import com.tx24.spicyplayer.ui.theme.SpicyColors
 import com.tx24.spicyplayer.ui.theme.SpicyMotion
 import com.tx24.spicyplayer.ui.theme.SpicySpacing
 import com.tx24.spicyplayer.ui.theme.SpicyType
-import dev.chrisbanes.haze.HazeState
 
 /**
  * A credit's profile page in a pop-up, so reading it doesn't leave the app. [line] is kept by the
  * caller through the closing animation, after [visible] goes false.
  */
 @Composable
-fun ProfileModal(line: FooterLine?, visible: Boolean, backdrop: HazeState?, onDismiss: () -> Unit) {
+fun ProfileModal(line: FooterLine?, visible: Boolean, backdrop: LayerBackdrop?, onDismiss: () -> Unit) {
     SpicyModal(
         visible = visible,
         onDismissRequest = onDismiss,

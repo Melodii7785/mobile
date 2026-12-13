@@ -1,5 +1,8 @@
 package com.tx24.spicyplayer
 
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.LifecycleEventObserver
 import android.content.pm.ActivityInfo
@@ -238,8 +241,6 @@ import com.tx24.spicyplayer.ui.theme.SpicyType
 import com.tx24.spicyplayer.update.UpdateStatus
 import com.tx24.spicyplayer.update.UpdateUiState
 import com.tx24.spicyplayer.update.UpdateViewModel
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -866,7 +867,12 @@ private fun LyricsApp(
     )
     // Android before 12 can't blur, so nothing blurs the page there: the glass and pop-ups fall
     // back to their solid fills instead of showing the page through.
-    val backdrop = remember { HazeState().takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S } }
+    // Black under the page, so glass over a gap in it has something solid to blur.
+    val pageLayer = rememberLayerBackdrop {
+        drawRect(Color.Black)
+        drawContent()
+    }
+    val backdrop = pageLayer.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
 
     // Any touch shows the controls, and they fade after a few seconds without one.
     var controlsVisible by remember { mutableStateOf(true) }
@@ -1246,7 +1252,7 @@ private fun LyricsApp(
                 val stageInfo = NowPlayingInfo(state.title, state.artist, state.album, state.artwork, state.artworkUri, state.trackDirection, hasSession = state.sourcePackage != null)
                 val releaseYear = ReleaseYear(state.releaseYear, state.releaseYearPending, settings.releaseYearPosition)
                 // Everything the glass controls blur.
-                Box(Modifier.fillMaxSize().then(backdrop?.let { Modifier.hazeSource(it) } ?: Modifier)) {
+                Box(Modifier.fillMaxSize().then(backdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)) {
                     SpicySessionBackground(
                         artwork = state.artwork,
                         artworkUri = state.artworkUri,
@@ -2098,7 +2104,7 @@ private fun SourceDisclosureMessage(disclosure: SourceDisclosure, onAccept: () -
 }
 
 @Composable
-private fun UpdatePopup(update: UpdateUiState, updater: UpdateViewModel, backdrop: HazeState?) {
+private fun UpdatePopup(update: UpdateUiState, updater: UpdateViewModel, backdrop: LayerBackdrop?) {
     // Kept through the closing animation.
     var shown by remember { mutableStateOf(update.status) }
     if (update.prompt) shown = update.status

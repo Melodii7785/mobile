@@ -1,5 +1,10 @@
 package com.tx24.spicyplayer.ui.components
 
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.geometry.Rect
@@ -113,11 +118,6 @@ import com.tx24.spicyplayer.ui.theme.SpicyMotion
 import com.tx24.spicyplayer.ui.theme.SpicyRadii
 import com.tx24.spicyplayer.ui.theme.SpicySpacing
 import com.tx24.spicyplayer.ui.theme.SpicyType
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.hazeEffect
 
 /*
  * Pop-ups, and the pieces message cards (an update notice, a permission request) are built
@@ -141,7 +141,7 @@ import dev.chrisbanes.haze.hazeEffect
 fun SpicyModal(
     visible: Boolean,
     onDismissRequest: (() -> Unit)?,
-    backdrop: HazeState?,
+    backdrop: LayerBackdrop?,
     modifier: Modifier = Modifier,
     title: String? = null,
     /** The plate takes its full height and the body neither scrolls nor pads, for a page that scrolls itself. */
@@ -289,8 +289,21 @@ fun SpicyModal(
                             )
                         }
                     } else {
-                        (backdrop?.let { Modifier.hazeEffect(it, PlateMaterial) { inputScale = HazeInputScale.Auto } } ?: Modifier.background(palette.BgElevated))
-                            .background(PLATE_FILL)
+                        if (backdrop != null) {
+                            Modifier.drawBackdrop(
+                                backdrop = backdrop,
+                                shape = { shape },
+                                effects = {
+                                    vibrancy()
+                                    blur(24.dp.toPx())
+                                    lens(SpicyRadii.Lg.toPx(), 32.dp.toPx())
+                                },
+                                shadow = null,
+                                onDrawSurface = { drawRect(PLATE_FILL) },
+                            )
+                        } else {
+                            Modifier.background(palette.BgElevated).background(PLATE_FILL)
+                        }
                     },
                 )
                 .plateEdges(
@@ -597,15 +610,8 @@ fun SpicyModalActions(content: @Composable () -> Unit) {
 @Composable
 fun SpicyModalGap() = Spacer(Modifier.height(SpicySpacing.S2))
 
-/** The plate: `rgba(22,22,22,.55)` over `blur(40px) saturate(1.5)`. */
+/** The tint over the plate's glass: `rgba(22,22,22,.55)`. */
 private val PLATE_FILL = Color(22, 22, 22).copy(alpha = 0.55f)
-private val PlateMaterial = HazeStyle(
-    backgroundColor = Color.Black,
-    tints = emptyList(),
-    blurRadius = 40.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(Color(22, 22, 22).copy(alpha = 0.9f)),
-)
 
 /** `inset 0 1px 0 [top], inset 0 0 0 1px [ring]`. */
 private fun Modifier.plateEdges(top: Color, ring: Color): Modifier = drawBehind {

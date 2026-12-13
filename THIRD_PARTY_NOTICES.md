@@ -19,7 +19,7 @@ Spicy Lyrics Mobile is licensed under the [GNU Affero General Public License, ve
 
 ## Libraries
 
-Kuromoji (Apache-2.0), OkHttp and Retrofit (Apache-2.0), Gson (Apache-2.0), Coil (Apache-2.0), Haze (Apache-2.0), Timber (Apache-2.0), Kotlin and kotlinx.coroutines (Apache-2.0) AndroidX (Apache-2.0) and ML Kit GenAI (Google's ML Kit terms) are used as dependencies under their own licenses.
+Kuromoji (Apache-2.0), OkHttp and Retrofit (Apache-2.0), Gson (Apache-2.0), Coil (Apache-2.0), AndroidLiquidGlass by Kyant (Backdrop and Shapes libraries, and the press and drag helpers in `ui/components/liquid/`; Apache-2.0), Timber (Apache-2.0), Kotlin and kotlinx.coroutines (Apache-2.0) AndroidX (Apache-2.0) and ML Kit GenAI (Google's ML Kit terms) are used as dependencies under their own licenses.
 
 ## Fonts
 

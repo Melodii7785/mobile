@@ -1,5 +1,6 @@
 package com.tx24.spicyplayer.ui.settings
 
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.tx24.spicyplayer.ui.components.SettingsPeek
 import com.tx24.spicyplayer.ui.components.SpicyGlyphs
 import androidx.compose.animation.AnimatedContent
@@ -30,7 +31,6 @@ import com.tx24.spicyplayer.ui.components.outlinedCard
 import com.tx24.spicyplayer.ui.components.screenSlide
 import com.tx24.spicyplayer.ui.lyricsmanager.LyricsManagerContent
 import com.tx24.spicyplayer.ui.theme.SpicySpacing
-import dev.chrisbanes.haze.HazeState
 
 /** The screens of quick settings; a floating button can open it on its own. */
 enum class QuickScreen { Main, Queue, LyricsManager, Source }
@@ -47,7 +47,7 @@ fun QuickSettingsModal(
     state: PlayerUiState,
     viewModel: ExternalPlaybackViewModel,
     settings: AppSettings,
-    backdrop: HazeState?,
+    backdrop: LayerBackdrop?,
     /** The screen it opens on: the queue's and the source's own floating buttons open theirs. */
     startOn: QuickScreen = QuickScreen.Main,
     onDismiss: () -> Unit,

@@ -1,5 +1,10 @@
 package com.tx24.spicyplayer.ui.controls
 
+import android.os.Build
+import androidx.compose.ui.graphics.RectangleShape
+import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.runtimeShaderEffect
 import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import com.tx24.spicyplayer.ui.components.scrollHints
@@ -163,10 +168,6 @@ import com.tx24.spicyplayer.ui.nowplaying.SlidingAlignment
 import com.tx24.spicyplayer.ui.theme.SpicyColors
 import com.tx24.spicyplayer.ui.theme.SpicyMotion
 import com.tx24.spicyplayer.ui.theme.SpicySpacing
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.HazeInputScale
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.launch
 
 /**
@@ -252,22 +253,22 @@ fun LyricsControls(
                 .matchParentSize()
                 .graphicsLayer { alpha = shown() * shade() }
                 .then(
-                    backdrop?.let {
-                        Modifier.hazeEffect(it) {
-                            backgroundColor = Color.Black
-                            blurRadius = SHADE_BLUR
-                            // Half-size: the shade spans the screen's width under moving lyrics.
-                            inputScale = HazeInputScale.Auto
-                            noiseFactor = 0f
-                            tints = emptyList()
-                            fallbackTint = HazeTint(Color.Black.copy(alpha = 0.25f))
-                            progressive = HazeProgressive.verticalGradient(
-                                easing = ShadeEasing,
-                                startIntensity = 0f,
-                                endIntensity = 1f,
-                            )
-                        }
-                    } ?: Modifier,
+                    // The fade needs a shader (Android 13+); before that the gradient shades alone,
+                    // since an unmasked blur would end in a hard line.
+                    if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        Modifier.drawPlainBackdrop(
+                            backdrop = backdrop,
+                            shape = { RectangleShape },
+                            effects = {
+                                blur(SHADE_BLUR.toPx())
+                                runtimeShaderEffect("ShadeFade", SHADE_FADE_SHADER, "content") {
+                                    setFloatUniform("height", size.height)
+                                }
+                            },
+                        )
+                    } else {
+                        Modifier
+                    },
                 )
                 .background(ShadeGradient),
         )
@@ -895,6 +896,15 @@ internal fun shadeBlurAbovePx(reachPx: Float, controlsHeightPx: Float, easing: E
     }
     return (reachPx - low * span).coerceIn(0f, reachPx)
 }
+
+/** Fades the shade's blur in from nothing at its top to full at its bottom. */
+private const val SHADE_FADE_SHADER = """
+uniform shader content;
+uniform float height;
+
+half4 main(float2 coord) {
+    return content.eval(coord) * smoothstep(0.0, height, coord.y);
+}"""
 
 /** [ShadeEasing] sampled into stops, since a gradient only ramps linearly between stops. */
 private val ShadeGradient = Brush.verticalGradient(

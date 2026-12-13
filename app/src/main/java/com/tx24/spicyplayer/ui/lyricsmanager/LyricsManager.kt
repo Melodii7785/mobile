@@ -1,5 +1,6 @@
 package com.tx24.spicyplayer.ui.lyricsmanager
 
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.tx24.spicyplayer.ui.components.screenSlide
 
 import com.tx24.spicyplayer.ui.theme.SpicyMotion
@@ -114,7 +115,6 @@ import com.tx24.spicyplayer.ui.components.focusRing
 import com.tx24.spicyplayer.ui.theme.SpicyRadii
 import com.tx24.spicyplayer.ui.theme.SpicySpacing
 import com.tx24.spicyplayer.ui.theme.SpicyType
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -132,7 +132,7 @@ fun LyricsManagerModal(
     state: PlayerUiState,
     viewModel: ExternalPlaybackViewModel,
     settings: AppSettings,
-    backdrop: HazeState?,
+    backdrop: LayerBackdrop?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
